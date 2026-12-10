@@ -1,0 +1,13 @@
+{
+  "name": "finni-patient-dashboard",
+  "private": true,
+  "workspaces": [],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

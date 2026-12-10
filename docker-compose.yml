@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: finni
+      POSTGRES_PASSWORD: finni
+      POSTGRES_DB: patients
+    ports:
+      - "5433:5432" # 5433 on the host to avoid clashing with a local Postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:
