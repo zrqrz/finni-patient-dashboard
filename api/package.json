@@ -5,7 +5,7 @@
     "db:migrate": "prisma migrate dev",
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "dotenv-cli -e .env.test -- sh -c 'prisma migrate deploy && vitest run'"
   },
   "type": "module",
   "private": true,
@@ -20,6 +20,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
+    "dotenv-cli": "^11.1.0",
     "prisma": "^6.19.3",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
