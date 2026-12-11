@@ -1,0 +1,15 @@
+{
+  "name": "@finni/api",
+  "version": "0.0.0",
+  "scripts": {
+    "db:migrate": "prisma migrate dev"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@prisma/client": "^6.19.3"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
+  }
+}

@@ -2,7 +2,8 @@
   "name": "finni-patient-dashboard",
   "private": true,
   "workspaces": [
-    "shared"
+    "shared",
+    "api"
   ],
   "scripts": {
     "db:up": "docker compose up -d db",

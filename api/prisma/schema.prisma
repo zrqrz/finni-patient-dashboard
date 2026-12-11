@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PatientStatus {
+  INQUIRY
+  ONBOARDING
+  ACTIVE
+  CHURNED
+}
+
+/// A provider (practice). 
+/// Assumption: Every patient belongs to exactly one provider,
+/// and every query is scoped by provider_id.
+model Provider {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime  @default(now()) @map("created_at")
+  patients  Patient[]
+
+  @@map("providers")
+}
+
+model Patient {
+  id           String        @id @default(uuid()) @db.Uuid
+  providerId   String        @map("provider_id") @db.Uuid
+  provider     Provider      @relation(fields: [providerId], references: [id])
+  firstName    String        @map("first_name")
+  middleName   String?       @map("middle_name")
+  lastName     String        @map("last_name")
+  /// DATE, not TIMESTAMP: a birthday has no time zone.
+  dateOfBirth  DateTime      @map("date_of_birth") @db.Date
+  status       PatientStatus @default(INQUIRY)
+  addressLine1 String        @map("address_line1")
+  addressLine2 String?       @map("address_line2")
+  city         String
+  state        String        @db.Char(2)
+  postalCode   String        @map("postal_code")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([providerId, status])
+  @@index([providerId, lastName])
+  @@map("patients")
+}
