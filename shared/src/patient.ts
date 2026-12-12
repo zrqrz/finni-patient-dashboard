@@ -121,3 +121,6 @@ export interface Patient {
 export interface ApiError {
   error: { code: string; message: string; fields?: Record<string, string[]> };
 }
+
+export const PatientUpdate = PatientInput.partial();
+export type PatientUpdate = z.input<typeof PatientUpdate>;

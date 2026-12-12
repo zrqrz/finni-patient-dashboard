@@ -152,3 +152,70 @@ describe('GET /api/patients', () => {
     expect(res.body.items.map((p: { lastName: string }) => p.lastName)).toEqual(['Adams', 'Zhang']);
   });
 });
+
+describe('PATCH /api/patients/:id', () => {
+  it('updates city only, keeps INQUIRY, and leaves a single history row', async () => {
+    const created = await createPatient(providerA);
+
+    const res = await request(app)
+      .patch(`/api/patients/${created.id}`)
+      .set('X-Provider-Id', providerA)
+      .send({ city: 'Santa Fe' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.city).toBe('Santa Fe');
+    expect(res.body.status).toBe('INQUIRY');
+
+    const rows = await prisma.patientStatusChange.findMany({
+      where: { patientId: created.id },
+      orderBy: { changedAt: 'desc' },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.toStatus).toBe('INQUIRY');
+  });
+
+  it('records status history newest first', async () => {
+    const created = await createPatient(providerA);
+
+    const res = await request(app)
+      .patch(`/api/patients/${created.id}`)
+      .set('X-Provider-Id', providerA)
+      .send({ status: 'ONBOARDING' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ONBOARDING');
+
+    const rows = await prisma.patientStatusChange.findMany({
+      where: { patientId: created.id },
+      orderBy: { changedAt: 'desc' },
+    });
+    expect(rows.map((row) => row.toStatus)).toEqual(['ONBOARDING', 'INQUIRY']);
+  });
+
+  it("returns 404 when patching another provider's patient and leaves data unchanged", async () => {
+    const bPatient = await createPatient(providerB, { city: 'Denver' });
+
+    const res = await request(app)
+      .patch(`/api/patients/${bPatient.id}`)
+      .set('X-Provider-Id', providerA)
+      .send({ city: 'Santa Fe' });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+
+    const saved = await prisma.patient.findUniqueOrThrow({ where: { id: bPatient.id } });
+    expect(saved.city).toBe('Denver');
+    expect(saved.providerId).toBe(providerB);
+  });
+
+  it('returns 400 for invalid input', async () => {
+    const created = await createPatient(providerA);
+
+    const res = await request(app)
+      .patch(`/api/patients/${created.id}`)
+      .set('X-Provider-Id', providerA)
+      .send({ postalCode: '8710' });
+
+    expect(res.status).toBe(400);
+  });
+});

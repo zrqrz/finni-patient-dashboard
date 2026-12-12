@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PatientInput } from '../src/';
+import { PatientInput, PatientUpdate } from '../src/';
 
 const valid = {
   firstName: ' Sean ',
@@ -86,5 +86,25 @@ describe('PatientInput', () => {
     ['unknown status', { status: 'PENDING' }],
   ])('rejects %s', (_label, patch) => {
     expect(PatientInput.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
+});
+
+describe('PatientUpdate', () => {
+  it('accepts a partial patch and does not fill in omitted fields', () => {
+    const p = PatientUpdate.parse({ city: 'New York' });
+    expect(p).toEqual({ city: 'New York' });
+    expect(p).not.toHaveProperty('status');
+  });
+
+  it('accepts an empty object', () => {
+    expect(PatientUpdate.parse({})).toEqual({});
+  });
+
+  it('still rejects a provided field that breaks format rules', () => {
+    expect(PatientUpdate.safeParse({ postalCode: '8710' }).success).toBe(false);
+  });
+
+  it('accepts a valid postalCode without other fields', () => {
+    expect(PatientUpdate.parse({ postalCode: '87101' })).toEqual({ postalCode: '87101' });
   });
 });

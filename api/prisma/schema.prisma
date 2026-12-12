@@ -43,8 +43,22 @@ model Patient {
   postalCode   String        @map("postal_code")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
+  statusHistory PatientStatusChange[]
 
   @@index([providerId, status])
   @@index([providerId, lastName])
   @@map("patients")
+}
+
+/// Append-only audit trail of status changes.
+model PatientStatusChange {
+  id         String         @id @default(uuid()) @db.Uuid
+  patientId  String         @map("patient_id") @db.Uuid
+  patient    Patient        @relation(fields: [patientId], references: [id])
+  fromStatus PatientStatus? @map("from_status")
+  toStatus   PatientStatus  @map("to_status")
+  changedAt  DateTime       @default(now()) @map("changed_at")
+
+  @@index([patientId, changedAt])
+  @@map("patient_status_changes")
 }
