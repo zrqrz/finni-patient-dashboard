@@ -193,6 +193,20 @@ describe('GET /api/patients', () => {
   });
 });
 
+describe('GET /api/patients/stats', () => {
+  it('counts only this provider and fills missing statuses with 0', async () => {
+    await createPatient(providerA, { status: 'ACTIVE' });
+    await createPatient(providerA, { status: 'ACTIVE' });
+    await createPatient(providerA, { status: 'INQUIRY' });
+    await createPatient(providerB, { status: 'ACTIVE' });
+
+    const res = await request(app).get('/api/patients/stats').set('X-Provider-Id', providerA);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ INQUIRY: 1, ONBOARDING: 0, ACTIVE: 2, CHURNED: 0 });
+  });
+});
+
 describe('PATCH /api/patients/:id', () => {
   it('updates city only, keeps INQUIRY, and leaves a single history row', async () => {
     const created = await createPatient(providerA);

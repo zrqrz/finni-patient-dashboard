@@ -4,7 +4,9 @@ import {
   PatientInput,
   PatientUpdate,
   PatientListQuery,
+  PATIENT_STATUSES,
   type PatientListResponse,
+  type StatusCounts,
 } from '@finni/shared';
 import { toDbDate, toPatient } from '../lib/serialize.js';
 import { notFound } from '../lib/errors.js';
@@ -58,6 +60,18 @@ export function patientsRouter(prisma: PrismaClient) {
       total,
     };
     res.json(body);
+  });
+
+  // GET /api/patients/stats -> { INQUIRY: n, ONBOARDING: n, ... }
+  router.get('/stats', async (req, res) => {
+    const groups = await prisma.patient.groupBy({
+      by: ['status'],
+      where: { providerId: req.providerId },
+      _count: { _all: true },
+    });
+    const counts = Object.fromEntries(PATIENT_STATUSES.map((s) => [s, 0])) as StatusCounts;
+    for (const g of groups) counts[g.status] = g._count._all;
+    res.json(counts);
   });
 
   router.get('/:id', async (req, res) => {

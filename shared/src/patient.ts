@@ -143,3 +143,5 @@ export interface PatientListResponse {
   pageSize: number;
   total: number;
 }
+
+export type StatusCounts = Record<PatientStatus, number>;
