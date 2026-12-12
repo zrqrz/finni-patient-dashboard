@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import { createApp } from '../src/app.js';
+import { toPatient } from '../src/lib/serialize.js';
 
 const prisma = new PrismaClient();
 const app = createApp(prisma);
@@ -32,6 +33,16 @@ beforeEach(async () => {
 afterAll(async () => {
   await prisma.$disconnect();
 });
+
+async function createPatient(providerId: string, overrides = {}) {
+  const res = await request(app)
+    .post('/api/patients')
+    .set('X-Provider-Id', providerId)
+    .send({ ...validPatient, ...overrides });
+
+  expect(res.status).toBe(201);
+  return res.body;
+}
 
 describe('POST /api/patients', () => {
   it('returns 401 without provider header', async () => {
@@ -85,5 +96,59 @@ describe('POST /api/patients', () => {
 
     const saved = await prisma.patient.findUniqueOrThrow({ where: { id: res.body.id } });
     expect(saved.providerId).toBe(providerA);
+  });
+});
+
+describe('GET /api/patients', () => {
+  it('lists only the current provider patients', async () => {
+    const a1 = await createPatient(providerA, { lastName: 'Alvarez' });
+    const a2 = await createPatient(providerA, { lastName: 'Baker' });
+    const b1 = await createPatient(providerB, { lastName: 'Chen' });
+
+    const res = await request(app).get('/api/patients').set('X-Provider-Id', providerA);
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(2);
+    expect(res.body.items.map((p: { id: string }) => p.id)).toEqual(
+      expect.arrayContaining([a1.id, a2.id]),
+    );
+    expect(res.body.items.map((p: { id: string }) => p.id)).not.toContain(b1.id);
+  });
+
+  it('can read own patient', async () => {
+    const created = await createPatient(providerA);
+
+    const res = await request(app)
+      .get(`/api/patients/${created.id}`)
+      .set('X-Provider-Id', providerA);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(created.id);
+  });
+
+  it("returns 404 with NOT_FOUND when reading another provider's patient", async () => {
+    const bPatient = await createPatient(providerB);
+
+    const res = await request(app)
+      .get(`/api/patients/${bPatient.id}`)
+      .set('X-Provider-Id', providerA);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 400 when id is not a UUID', async () => {
+    const res = await request(app).get('/api/patients/abc').set('X-Provider-Id', providerA);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('sorts the list by lastName', async () => {
+    await createPatient(providerA, { lastName: 'Zhang' });
+    await createPatient(providerA, { lastName: 'Adams' });
+
+    const res = await request(app).get('/api/patients').set('X-Provider-Id', providerA);
+
+    expect(res.body.items.map((p: { lastName: string }) => p.lastName)).toEqual(['Adams', 'Zhang']);
   });
 });
