@@ -124,3 +124,22 @@ export interface ApiError {
 
 export const PatientUpdate = PatientInput.partial();
 export type PatientUpdate = z.input<typeof PatientUpdate>;
+
+export const SORT_FIELDS = ['lastName', 'dateOfBirth', 'status', 'createdAt', 'updatedAt'] as const;
+
+export const PatientListQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: PatientStatus.optional(),
+  sort: z.enum(SORT_FIELDS).default('lastName'),
+  order: z.enum(['asc', 'desc']).default('asc'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type PatientListQuery = z.input<typeof PatientListQuery>;
+
+export interface PatientListResponse {
+  items: Patient[];
+  page: number;
+  pageSize: number;
+  total: number;
+}

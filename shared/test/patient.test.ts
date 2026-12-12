@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PatientInput, PatientUpdate } from '../src/';
+import { PatientInput, PatientListQuery, PatientUpdate } from '../src/';
 
 const valid = {
   firstName: ' Sean ',
@@ -106,5 +106,18 @@ describe('PatientUpdate', () => {
 
   it('accepts a valid postalCode without other fields', () => {
     expect(PatientUpdate.parse({ postalCode: '87101' })).toEqual({ postalCode: '87101' });
+  });
+});
+
+describe('PatientListQuery', () => {
+  it('fills in defaults for an empty query', () => {
+    const q = PatientListQuery.parse({});
+    expect(q.sort).toBe('lastName');
+    expect(q.page).toBe(1);
+    expect(q.pageSize).toBe(20);
+  });
+
+  it('rejects pageSize above the max', () => {
+    expect(PatientListQuery.safeParse({ page: '2', pageSize: '500' }).success).toBe(false);
   });
 });

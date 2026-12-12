@@ -151,6 +151,46 @@ describe('GET /api/patients', () => {
 
     expect(res.body.items.map((p: { lastName: string }) => p.lastName)).toEqual(['Adams', 'Zhang']);
   });
+
+  it('filters by name search and status', async () => {
+    await createPatient(providerA, { firstName: 'Ana', lastName: 'Garcia', status: 'ACTIVE' });
+    await createPatient(providerA, { firstName: 'Ana', lastName: 'Smith', status: 'ACTIVE' });
+    await createPatient(providerA, { firstName: 'Ana', lastName: 'Garcia', status: 'INQUIRY' });
+
+    const res = await request(app)
+      .get('/api/patients')
+      .set('X-Provider-Id', providerA)
+      .query({ q: 'ana gar', status: 'ACTIVE' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0].lastName).toBe('Garcia');
+    expect(res.body.items[0].status).toBe('ACTIVE');
+  });
+
+  it('paginates results', async () => {
+    await createPatient(providerA);
+    await createPatient(providerA);
+    await createPatient(providerA);
+
+    const res = await request(app)
+      .get('/api/patients')
+      .set('X-Provider-Id', providerA)
+      .query({ pageSize: 2, page: 2 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.total).toBe(3);
+  });
+
+  it('rejects pageSize above the max', async () => {
+    const res = await request(app)
+      .get('/api/patients')
+      .set('X-Provider-Id', providerA)
+      .query({ pageSize: 500 });
+
+    expect(res.status).toBe(400);
+  });
 });
 
 describe('PATCH /api/patients/:id', () => {

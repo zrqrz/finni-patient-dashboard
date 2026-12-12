@@ -1,6 +1,11 @@
 import { Router } from 'express';
-import type { PrismaClient } from '@prisma/client';
-import { PatientInput, PatientUpdate } from '@finni/shared';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import {
+  PatientInput,
+  PatientUpdate,
+  PatientListQuery,
+  type PatientListResponse,
+} from '@finni/shared';
 import { toDbDate, toPatient } from '../lib/serialize.js';
 import { notFound } from '../lib/errors.js';
 import { z } from 'zod';
@@ -17,13 +22,42 @@ export function patientsRouter(prisma: PrismaClient) {
     return patient;
   }
 
-  // GET /api/patients
+  // GET /api/patients?q=&status=&sort=&order=&page=&pageSize=
   router.get('/', async (req, res) => {
-    const patients = await prisma.patient.findMany({
-      where: { providerId: req.providerId },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
-    });
-    res.json({ items: patients.map(toPatient) });
+    const query = PatientListQuery.parse(req.query);
+    const where: Prisma.PatientWhereInput = { providerId: req.providerId };
+    if (query.status) where.status = query.status;
+    if (query.q) {
+      // Every word must match some part of the name: "ana gar" finds Ana Garcia.
+      const terms = query.q.split(/\s+/).filter(Boolean);
+      where.AND = terms.map((t) => ({
+        OR: [
+          { firstName: { contains: t, mode: 'insensitive' } },
+          { middleName: { contains: t, mode: 'insensitive' } },
+          { lastName: { contains: t, mode: 'insensitive' } },
+        ],
+      }));
+    }
+    const orderBy: Prisma.PatientOrderByWithRelationInput[] = [{ [query.sort]: query.order }];
+    if (query.sort === 'lastName') orderBy.push({ firstName: query.order });
+    orderBy.push({ id: 'asc' }); // stable order across pages
+
+    const [rows, total] = await prisma.$transaction([
+      prisma.patient.findMany({
+        where,
+        orderBy,
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      prisma.patient.count({ where }),
+    ]);
+    const body: PatientListResponse = {
+      items: rows.map(toPatient),
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+    };
+    res.json(body);
   });
 
   router.get('/:id', async (req, res) => {
