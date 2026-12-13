@@ -1,4 +1,4 @@
-// Dev only: wipes all data. Never run against production.
+// Dev/demo only: wipes all data. Never run against a database with real patient data.
 
 import 'dotenv/config';
 import { faker } from '@faker-js/faker';

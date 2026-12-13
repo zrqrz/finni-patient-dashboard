@@ -4,6 +4,9 @@
   "scripts": {
     "db:migrate": "prisma migrate dev",
     "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "db:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
     "test": "dotenv-cli -e .env.test -- sh -c 'prisma migrate deploy && vitest run'",
     "db:seed": "tsx prisma/seed.ts"
