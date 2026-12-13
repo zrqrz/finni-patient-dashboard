@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { age, fullName } from '@/lib/format';
+import { age, fullName, streetAddress } from '@/lib/format';
 
 const COLUMN_COUNT = 5;
 const SKELETON_ROWS = 5;
@@ -21,7 +21,7 @@ export function PatientTable({
   isError,
   onRetry,
   emptyMessage,
-  onClearFilters,
+  emptyAction,
   onEdit,
 }: {
   patients: Patient[] | undefined;
@@ -29,7 +29,7 @@ export function PatientTable({
   isError: boolean;
   onRetry: () => void;
   emptyMessage: string;
-  onClearFilters?: () => void;
+  emptyAction?: { label: string; onClick: () => void };
   onEdit: (patient: Patient) => void;
 }) {
   return (
@@ -39,7 +39,7 @@ export function PatientTable({
           <TableHead>Name</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Date of birth (age)</TableHead>
-          <TableHead>Location</TableHead>
+          <TableHead className="hidden md:table-cell">Address</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
@@ -50,7 +50,7 @@ export function PatientTable({
           Array.from({ length: SKELETON_ROWS }, (_, i) => (
             <TableRow key={i}>
               {Array.from({ length: COLUMN_COUNT }, (_, j) => (
-                <TableCell key={j}>
+                <TableCell key={j} className={j === 3 ? 'hidden md:table-cell' : undefined}>
                   <Skeleton className="h-4 w-24" />
                 </TableCell>
               ))}
@@ -75,9 +75,9 @@ export function PatientTable({
             <TableCell colSpan={COLUMN_COUNT} className="py-8 text-center text-muted-foreground">
               <div className="flex flex-col items-center gap-3">
                 <p>{emptyMessage}</p>
-                {onClearFilters && (
-                  <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                    Clear filters
+                {emptyAction && (
+                  <Button type="button" variant="outline" size="sm" onClick={emptyAction.onClick}>
+                    {emptyAction.label}
                   </Button>
                 )}
               </div>
@@ -96,8 +96,11 @@ export function PatientTable({
               <TableCell>
                 {p.dateOfBirth} ({age(p.dateOfBirth)})
               </TableCell>
-              <TableCell>
-                {p.city}, {p.state}
+              <TableCell className="hidden md:table-cell">
+                <div>{streetAddress(p)}</div>
+                <div className="text-sm text-muted-foreground">
+                  {p.city}, {p.state} {p.postalCode}
+                </div>
               </TableCell>
               <TableCell className="text-right">
                 <Button

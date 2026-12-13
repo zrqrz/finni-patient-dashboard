@@ -5,6 +5,11 @@ export function fullName(p: Pick<Patient, 'firstName' | 'middleName' | 'lastName
   return [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ');
 }
 
+/** "123 Main St, Apt 4". Omits a blank second line. */
+export function streetAddress(p: Pick<Patient, 'addressLine1' | 'addressLine2'>): string {
+  return [p.addressLine1, p.addressLine2].filter(Boolean).join(', ');
+}
+
 /**
  * Whole years from a YYYY-MM-DD date of birth.
  * Uses the calendar parts, not `new Date(dob)`, which parses as UTC midnight

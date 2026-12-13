@@ -90,6 +90,11 @@ export function PatientsPage() {
     setParams((prev) => ({ ...prev, q: undefined, status: undefined, page: 1 }));
   }
 
+  function openAdd() {
+    setEditing(null);
+    setSheetOpen(true);
+  }
+
   function setSort(value: string) {
     const [field, nextOrder] = value.split(':');
     if (!field || !isSortField(field) || (nextOrder !== 'asc' && nextOrder !== 'desc')) return;
@@ -100,13 +105,7 @@ export function PatientsPage() {
     <main className="mx-auto max-w-5xl p-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Patients</h1>
-        <Button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setSheetOpen(true);
-          }}
-        >
+        <Button type="button" onClick={openAdd}>
           Add patient
         </Button>
       </div>
@@ -165,7 +164,11 @@ export function PatientsPage() {
             void patients.refetch();
           }}
           emptyMessage={hasFilters ? 'No matching patients' : 'No patients yet'}
-          onClearFilters={hasFilters ? clearFilters : undefined}
+          emptyAction={
+            hasFilters
+              ? { label: 'Clear filters', onClick: clearFilters }
+              : { label: 'Add your first patient', onClick: openAdd }
+          }
           onEdit={(patient) => {
             setEditing(patient);
             setSheetOpen(true);
