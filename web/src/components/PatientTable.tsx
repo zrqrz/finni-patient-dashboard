@@ -1,0 +1,93 @@
+import type { Patient } from '@finni/shared';
+import { StatusBadge } from '@/components/StatusBadge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { age, fullName } from '@/lib/format';
+
+const COLUMN_COUNT = 5;
+const SKELETON_ROWS = 5;
+
+export function PatientTable({
+  patients,
+  isLoading,
+  isError,
+  onRetry,
+}: {
+  patients: Patient[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Name</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Date of birth (age)</TableHead>
+          <TableHead>Location</TableHead>
+          <TableHead />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {isLoading &&
+          Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <TableRow key={i}>
+              {Array.from({ length: COLUMN_COUNT }, (_, j) => (
+                <TableCell key={j}>
+                  <Skeleton className="h-4 w-24" />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+
+        {isError && (
+          <TableRow>
+            <TableCell colSpan={COLUMN_COUNT}>
+              <div className="flex items-center gap-3 py-2">
+                <p className="text-sm text-destructive">Couldn’t load patients.</p>
+                <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                  Retry
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        )}
+
+        {!isLoading && !isError && patients?.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={COLUMN_COUNT} className="py-8 text-center text-muted-foreground">
+              No patients yet
+            </TableCell>
+          </TableRow>
+        )}
+
+        {!isLoading &&
+          !isError &&
+          patients?.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell className="font-medium">{fullName(p)}</TableCell>
+              <TableCell>
+                <StatusBadge status={p.status} />
+              </TableCell>
+              <TableCell>
+                {p.dateOfBirth} ({age(p.dateOfBirth)})
+              </TableCell>
+              <TableCell>
+                {p.city}, {p.state}
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          ))}
+      </TableBody>
+    </Table>
+  );
+}
