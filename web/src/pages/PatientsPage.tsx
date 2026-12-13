@@ -4,6 +4,7 @@ import {
   PATIENT_STATUSES,
   SORT_FIELDS,
   STATUS_LABELS,
+  type Patient,
   type PatientListQuery,
   type PatientStatus,
 } from '@finni/shared';
@@ -46,7 +47,8 @@ export function PatientsPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [params, setParams] = useState<PatientListQuery>({ page: 1, pageSize: PAGE_SIZE });
-  const [addOpen, setAddOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editing, setEditing] = useState<Patient | null>(null);
 
   useEffect(() => {
     const q = debouncedSearch.trim() || undefined;
@@ -98,11 +100,17 @@ export function PatientsPage() {
     <main className="mx-auto max-w-5xl p-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Patients</h1>
-        <Button type="button" onClick={() => setAddOpen(true)}>
+        <Button
+          type="button"
+          onClick={() => {
+            setEditing(null);
+            setSheetOpen(true);
+          }}
+        >
           Add patient
         </Button>
       </div>
-      <PatientFormSheet open={addOpen} onOpenChange={setAddOpen} />
+      <PatientFormSheet open={sheetOpen} onOpenChange={setSheetOpen} patient={editing} />
 
       <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="Filter by status">
         {PATIENT_STATUSES.map((s) => {
@@ -158,6 +166,10 @@ export function PatientsPage() {
           }}
           emptyMessage={hasFilters ? 'No matching patients' : 'No patients yet'}
           onClearFilters={hasFilters ? clearFilters : undefined}
+          onEdit={(patient) => {
+            setEditing(patient);
+            setSheetOpen(true);
+          }}
         />
       </div>
 

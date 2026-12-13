@@ -22,6 +22,7 @@ export function PatientTable({
   onRetry,
   emptyMessage,
   onClearFilters,
+  onEdit,
 }: {
   patients: Patient[] | undefined;
   isLoading: boolean;
@@ -29,6 +30,7 @@ export function PatientTable({
   onRetry: () => void;
   emptyMessage: string;
   onClearFilters?: () => void;
+  onEdit: (patient: Patient) => void;
 }) {
   return (
     <Table>
@@ -97,7 +99,17 @@ export function PatientTable({
               <TableCell>
                 {p.city}, {p.state}
               </TableCell>
-              <TableCell />
+              <TableCell className="text-right">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Edit ${fullName(p)}`}
+                  onClick={() => onEdit(p)}
+                >
+                  Edit
+                </Button>
+              </TableCell>
             </TableRow>
           ))}
       </TableBody>

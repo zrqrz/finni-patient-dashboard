@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -108,34 +108,23 @@ function Field({
   );
 }
 
-export function PatientFormSheet({
-  open,
-  onOpenChange,
-  patient,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  patient?: Patient;
-}) {
+function PatientForm({ patient, onDone }: { patient?: Patient | null; onDone: () => void }) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<FormValues>(EMPTY_VALUES);
+  const [values, setValues] = useState<FormValues>(
+    patient ? valuesFromPatient(patient) : EMPTY_VALUES,
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const isEdit = Boolean(patient);
 
-  useEffect(() => {
-    if (!open) return;
-    setValues(patient ? valuesFromPatient(patient) : EMPTY_VALUES);
-    setErrors({});
-    setFormError(null);
-  }, [open, patient]);
-
-  const create = useMutation({
-    mutationFn: api.createPatient,
+  const save = useMutation({
+    mutationFn: (input: PatientInput) =>
+      patient ? api.updatePatient(patient.id, input) : api.createPatient(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['patients'] });
       void queryClient.invalidateQueries({ queryKey: ['stats'] });
-      toast.success('Patient added');
-      onOpenChange(false);
+      toast.success(isEdit ? 'Patient updated' : 'Patient added');
+      onDone();
     },
     onError: (err) => {
       if (err instanceof ApiRequestError && err.status === 400 && err.body.fields) {
@@ -143,12 +132,19 @@ export function PatientFormSheet({
         setFormError(null);
         return;
       }
-      setFormError(err instanceof Error ? err.message : 'Couldn’t add patient.');
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : isEdit
+            ? 'Couldn’t update patient.'
+            : 'Couldn’t add patient.',
+      );
     },
   });
 
   function setField<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
   function onSubmit(e: FormEvent) {
@@ -161,10 +157,158 @@ export function PatientFormSheet({
     }
     setErrors({});
     setFormError(null);
-    if (patient) return; // Edit lands in the next step.
-    create.mutate(parsed.data);
+    save.mutate(parsed.data);
   }
 
+  return (
+    <form className="flex flex-1 flex-col" onSubmit={onSubmit} noValidate>
+      <div className="grid gap-4 px-4">
+        <Field id="firstName" label="First name" error={firstError(errors, 'firstName')}>
+          <Input
+            id="firstName"
+            value={values.firstName}
+            onChange={(e) => setField('firstName', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'firstName'))}
+            aria-describedby={firstError(errors, 'firstName') ? 'firstName-error' : undefined}
+          />
+        </Field>
+
+        <Field id="middleName" label="Middle name" error={firstError(errors, 'middleName')}>
+          <Input
+            id="middleName"
+            value={values.middleName}
+            onChange={(e) => setField('middleName', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'middleName'))}
+            aria-describedby={firstError(errors, 'middleName') ? 'middleName-error' : undefined}
+          />
+        </Field>
+
+        <Field id="lastName" label="Last name" error={firstError(errors, 'lastName')}>
+          <Input
+            id="lastName"
+            value={values.lastName}
+            onChange={(e) => setField('lastName', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'lastName'))}
+            aria-describedby={firstError(errors, 'lastName') ? 'lastName-error' : undefined}
+          />
+        </Field>
+
+        <Field id="dateOfBirth" label="Date of birth" error={firstError(errors, 'dateOfBirth')}>
+          <Input
+            id="dateOfBirth"
+            type="date"
+            max={todayLocal()}
+            value={values.dateOfBirth}
+            onChange={(e) => setField('dateOfBirth', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'dateOfBirth'))}
+            aria-describedby={firstError(errors, 'dateOfBirth') ? 'dateOfBirth-error' : undefined}
+          />
+        </Field>
+
+        <Field id="status" label="Status" error={firstError(errors, 'status')}>
+          <Select
+            value={values.status}
+            onValueChange={(value) => setField('status', value as PatientStatus)}
+          >
+            <SelectTrigger
+              id="status"
+              className="w-full"
+              aria-invalid={Boolean(firstError(errors, 'status'))}
+              aria-describedby={firstError(errors, 'status') ? 'status-error' : undefined}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PATIENT_STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field id="addressLine1" label="Street address" error={firstError(errors, 'addressLine1')}>
+          <Input
+            id="addressLine1"
+            value={values.addressLine1}
+            onChange={(e) => setField('addressLine1', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'addressLine1'))}
+            aria-describedby={firstError(errors, 'addressLine1') ? 'addressLine1-error' : undefined}
+          />
+        </Field>
+
+        <Field id="addressLine2" label="Address line 2" error={firstError(errors, 'addressLine2')}>
+          <Input
+            id="addressLine2"
+            value={values.addressLine2}
+            onChange={(e) => setField('addressLine2', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'addressLine2'))}
+            aria-describedby={firstError(errors, 'addressLine2') ? 'addressLine2-error' : undefined}
+          />
+        </Field>
+
+        <Field id="city" label="City" error={firstError(errors, 'city')}>
+          <Input
+            id="city"
+            value={values.city}
+            onChange={(e) => setField('city', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'city'))}
+            aria-describedby={firstError(errors, 'city') ? 'city-error' : undefined}
+          />
+        </Field>
+
+        <Field id="state" label="State" error={firstError(errors, 'state')}>
+          <Select value={values.state} onValueChange={(value) => setField('state', value)}>
+            <SelectTrigger
+              id="state"
+              className="w-full"
+              aria-invalid={Boolean(firstError(errors, 'state'))}
+              aria-describedby={firstError(errors, 'state') ? 'state-error' : undefined}
+            >
+              <SelectValue placeholder="Choose a state" />
+            </SelectTrigger>
+            <SelectContent>
+              {US_STATES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field id="postalCode" label="ZIP" error={firstError(errors, 'postalCode')}>
+          <Input
+            id="postalCode"
+            value={values.postalCode}
+            onChange={(e) => setField('postalCode', e.target.value)}
+            aria-invalid={Boolean(firstError(errors, 'postalCode'))}
+            aria-describedby={firstError(errors, 'postalCode') ? 'postalCode-error' : undefined}
+          />
+        </Field>
+
+        {formError && <p className="text-sm text-destructive">{formError}</p>}
+      </div>
+
+      <SheetFooter>
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending ? 'Saving…' : isEdit ? 'Save changes' : 'Add patient'}
+        </Button>
+      </SheetFooter>
+    </form>
+  );
+}
+
+export function PatientFormSheet({
+  open,
+  onOpenChange,
+  patient,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  patient?: Patient | null;
+}) {
   const isEdit = Boolean(patient);
 
   return (
@@ -176,157 +320,11 @@ export function PatientFormSheet({
             {isEdit ? 'Update this patient’s details.' : 'Record a new patient for this practice.'}
           </SheetDescription>
         </SheetHeader>
-
-        <form className="flex flex-1 flex-col" onSubmit={onSubmit} noValidate>
-          <div className="grid gap-4 px-4">
-            <Field id="firstName" label="First name" error={firstError(errors, 'firstName')}>
-              <Input
-                id="firstName"
-                value={values.firstName}
-                onChange={(e) => setField('firstName', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'firstName'))}
-                aria-describedby={firstError(errors, 'firstName') ? 'firstName-error' : undefined}
-              />
-            </Field>
-
-            <Field id="middleName" label="Middle name" error={firstError(errors, 'middleName')}>
-              <Input
-                id="middleName"
-                value={values.middleName}
-                onChange={(e) => setField('middleName', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'middleName'))}
-                aria-describedby={firstError(errors, 'middleName') ? 'middleName-error' : undefined}
-              />
-            </Field>
-
-            <Field id="lastName" label="Last name" error={firstError(errors, 'lastName')}>
-              <Input
-                id="lastName"
-                value={values.lastName}
-                onChange={(e) => setField('lastName', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'lastName'))}
-                aria-describedby={firstError(errors, 'lastName') ? 'lastName-error' : undefined}
-              />
-            </Field>
-
-            <Field id="dateOfBirth" label="Date of birth" error={firstError(errors, 'dateOfBirth')}>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                max={todayLocal()}
-                value={values.dateOfBirth}
-                onChange={(e) => setField('dateOfBirth', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'dateOfBirth'))}
-                aria-describedby={
-                  firstError(errors, 'dateOfBirth') ? 'dateOfBirth-error' : undefined
-                }
-              />
-            </Field>
-
-            <Field id="status" label="Status" error={firstError(errors, 'status')}>
-              <Select
-                value={values.status}
-                onValueChange={(value) => setField('status', value as PatientStatus)}
-              >
-                <SelectTrigger
-                  id="status"
-                  className="w-full"
-                  aria-invalid={Boolean(firstError(errors, 'status'))}
-                  aria-describedby={firstError(errors, 'status') ? 'status-error' : undefined}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PATIENT_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {STATUS_LABELS[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field
-              id="addressLine1"
-              label="Street address"
-              error={firstError(errors, 'addressLine1')}
-            >
-              <Input
-                id="addressLine1"
-                value={values.addressLine1}
-                onChange={(e) => setField('addressLine1', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'addressLine1'))}
-                aria-describedby={
-                  firstError(errors, 'addressLine1') ? 'addressLine1-error' : undefined
-                }
-              />
-            </Field>
-
-            <Field
-              id="addressLine2"
-              label="Address line 2"
-              error={firstError(errors, 'addressLine2')}
-            >
-              <Input
-                id="addressLine2"
-                value={values.addressLine2}
-                onChange={(e) => setField('addressLine2', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'addressLine2'))}
-                aria-describedby={
-                  firstError(errors, 'addressLine2') ? 'addressLine2-error' : undefined
-                }
-              />
-            </Field>
-
-            <Field id="city" label="City" error={firstError(errors, 'city')}>
-              <Input
-                id="city"
-                value={values.city}
-                onChange={(e) => setField('city', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'city'))}
-                aria-describedby={firstError(errors, 'city') ? 'city-error' : undefined}
-              />
-            </Field>
-
-            <Field id="state" label="State" error={firstError(errors, 'state')}>
-              <Select value={values.state} onValueChange={(value) => setField('state', value)}>
-                <SelectTrigger
-                  id="state"
-                  className="w-full"
-                  aria-invalid={Boolean(firstError(errors, 'state'))}
-                  aria-describedby={firstError(errors, 'state') ? 'state-error' : undefined}
-                >
-                  <SelectValue placeholder="Choose a state" />
-                </SelectTrigger>
-                <SelectContent>
-                  {US_STATES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field id="postalCode" label="ZIP" error={firstError(errors, 'postalCode')}>
-              <Input
-                id="postalCode"
-                value={values.postalCode}
-                onChange={(e) => setField('postalCode', e.target.value)}
-                aria-invalid={Boolean(firstError(errors, 'postalCode'))}
-                aria-describedby={firstError(errors, 'postalCode') ? 'postalCode-error' : undefined}
-              />
-            </Field>
-
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
-          </div>
-
-          <SheetFooter>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Saving…' : isEdit ? 'Save changes' : 'Add patient'}
-            </Button>
-          </SheetFooter>
-        </form>
+        <PatientForm
+          key={patient?.id ?? 'new'}
+          patient={patient}
+          onDone={() => onOpenChange(false)}
+        />
       </SheetContent>
     </Sheet>
   );
