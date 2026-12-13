@@ -8,6 +8,7 @@ import {
   type PatientStatus,
 } from '@finni/shared';
 import { api } from '@/api/client';
+import { PatientFormSheet } from '@/components/PatientFormSheet';
 import { PatientTable } from '@/components/PatientTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +46,7 @@ export function PatientsPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [params, setParams] = useState<PatientListQuery>({ page: 1, pageSize: PAGE_SIZE });
+  const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
     const q = debouncedSearch.trim() || undefined;
@@ -94,7 +96,13 @@ export function PatientsPage() {
 
   return (
     <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-semibold">Patients</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Patients</h1>
+        <Button type="button" onClick={() => setAddOpen(true)}>
+          Add patient
+        </Button>
+      </div>
+      <PatientFormSheet open={addOpen} onOpenChange={setAddOpen} />
 
       <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="Filter by status">
         {PATIENT_STATUSES.map((s) => {
