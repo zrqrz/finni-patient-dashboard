@@ -3,15 +3,18 @@
   "private": true,
   "workspaces": [
     "shared",
-    "api"
+    "api",
+    "web"
   ],
   "scripts": {
     "db:up": "docker compose up -d db",
     "format": "prettier --write .",
     "db:migrate": "npm run db:migrate -w api",
-    "db:seed": "npm run db:seed -w api"
+    "db:seed": "npm run db:seed -w api",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w api\" \"npm run dev -w web\""
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }

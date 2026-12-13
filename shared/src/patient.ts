@@ -4,6 +4,13 @@ export const PATIENT_STATUSES = ['INQUIRY', 'ONBOARDING', 'ACTIVE', 'CHURNED'] a
 export const PatientStatus = z.enum(PATIENT_STATUSES);
 export type PatientStatus = z.infer<typeof PatientStatus>;
 
+export const STATUS_LABELS: Record<PatientStatus, string> = {
+  INQUIRY: 'Inquiry',
+  ONBOARDING: 'Onboarding',
+  ACTIVE: 'Active',
+  CHURNED: 'Churned',
+};
+
 // Assumption: US addresses only.
 export const US_STATES = [
   'AL',
@@ -100,6 +107,7 @@ export const PatientInput = z.object({
     .trim()
     .regex(/^\d{5}(-\d{4})?$/, 'ZIP must be 12345 or 12345-6789'),
 });
+export type PatientInput = z.input<typeof PatientInput>;
 
 /** Shape the API returns. Dates are ISO strings; dateOfBirth is YYYY-MM-DD. */
 export interface Patient {
