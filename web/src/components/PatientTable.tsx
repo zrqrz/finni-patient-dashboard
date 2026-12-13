@@ -20,11 +20,15 @@ export function PatientTable({
   isLoading,
   isError,
   onRetry,
+  emptyMessage,
+  onClearFilters,
 }: {
   patients: Patient[] | undefined;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  emptyMessage: string;
+  onClearFilters?: () => void;
 }) {
   return (
     <Table>
@@ -34,7 +38,9 @@ export function PatientTable({
           <TableHead>Status</TableHead>
           <TableHead>Date of birth (age)</TableHead>
           <TableHead>Location</TableHead>
-          <TableHead />
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -65,7 +71,14 @@ export function PatientTable({
         {!isLoading && !isError && patients?.length === 0 && (
           <TableRow>
             <TableCell colSpan={COLUMN_COUNT} className="py-8 text-center text-muted-foreground">
-              No patients yet
+              <div className="flex flex-col items-center gap-3">
+                <p>{emptyMessage}</p>
+                {onClearFilters && (
+                  <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
             </TableCell>
           </TableRow>
         )}
