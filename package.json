@@ -7,7 +7,9 @@
   ],
   "scripts": {
     "db:up": "docker compose up -d db",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:migrate": "npm run db:migrate -w api",
+    "db:seed": "npm run db:seed -w api"
   },
   "devDependencies": {
     "prettier": "^3.10.2",
